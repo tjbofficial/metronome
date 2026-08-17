@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Metronome</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1a1a18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Metronome" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8f7f4;
+      --surface: #efefeb;
+      --border: rgba(0,0,0,0.15);
+      --border-strong: rgba(0,0,0,0.28);
+      --text: #1a1a18;
+      --text-faint: #b4b2a9;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a18;
+        --surface: #242422;
+        --border: rgba(255,255,255,0.12);
+        --border-strong: rgba(255,255,255,0.25);
+        --text: #f0ede8;
+        --text-faint: #5f5e5a;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 2rem 1rem;
+    }
+
+    .metro-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      width: 100%;
+      max-width: 340px;
+      user-select: none;
+    }
+
+    .tap-btn {
+      width: 100%;
+      height: 96px;
+      border-radius: 14px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, transform 0.06s;
+    }
+    .tap-btn:active { background: var(--border); transform: scale(0.97); }
+
+    .bpm-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .bpm-arrow {
+      width: 54px;
+      height: 68px;
+      border: 0.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, transform 0.08s;
+      flex-shrink: 0;
+    }
+    .bpm-arrow:active { background: var(--surface); transform: scale(0.95); }
+
+    .speed-btn {
+      width: 52px;
+      height: 68px;
+      border: 0.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 22px;
+      font-weight: 400;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, transform 0.08s;
+      flex-shrink: 0;
+    }
+    .speed-btn:active { background: var(--border); transform: scale(0.95); }
+
+    .bpm-input-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+
+    .bpm-input {
+      font-family: 'DM Mono', monospace;
+      font-size: 76px;
+      font-weight: 300;
+      width: 172px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      outline: none;
+      line-height: 1;
+      padding: 0;
+      -moz-appearance: textfield;
+    }
+    .bpm-input::-webkit-outer-spin-button,
+    .bpm-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .bpm-label {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      font-weight: 500;
+    }
+
+    .play-btn {
+      width: 100%;
+      height: 76px;
+      border-radius: 14px;
+      border: none;
+      background: var(--text);
+      color: var(--bg);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    .play-btn:active { transform: scale(0.98); opacity: 0.82; }
+    .play-btn svg { width: 22px; height: 22px; fill: currentColor; flex-shrink: 0; }
+
+    .sound-btn {
+      width: 100%;
+      height: 54px;
+      border-radius: 14px;
+      border: 0.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s, transform 0.06s;
+    }
+    .sound-btn:active { background: var(--border); transform: scale(0.98); }
+  </style>
+</head>
+<body>
+  <div class="metro-wrap">
+
+    <button class="tap-btn" id="tapBtn" aria-label="Tap tempo">TAP TEMPO</button>
+
+    <div class="bpm-row">
+      <button class="speed-btn" id="btnHalf" aria-label="Half speed">÷</button>
+      <button class="bpm-arrow" id="btnDown" aria-label="Decrease BPM">−</button>
+      <div class="bpm-input-wrap">
+        <input class="bpm-input" type="number" id="bpmInput" value="120" min="20" max="440" inputmode="numeric" aria-label="BPM value" />
+        <span class="bpm-label">bpm</span>
+      </div>
+      <button class="bpm-arrow" id="btnUp" aria-label="Increase BPM">+</button>
+      <button class="speed-btn" id="btnDouble" aria-label="Double speed">×</button>
+    </div>
+
+    <button class="play-btn" id="playBtn" aria-label="Start metronome">
+      <svg id="playIcon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M8 5v14l11-7z"/></svg>
+      <span id="playLabel">START</span>
+    </button>
+
+    <button class="sound-btn" id="soundBtn" aria-label="Cycle sound">
+      <span id="soundLabel">Beep</span>
+    </button>
+
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    }
+
+    const input      = document.getElementById('bpmInput');
+    const playBtn    = document.getElementById('playBtn');
+    const playIcon   = document.getElementById('playIcon');
+    const playLabel  = document.getElementById('playLabel');
+    const tapBtn     = document.getElementById('tapBtn');
+    const btnUp      = document.getElementById('btnUp');
+    const btnDown    = document.getElementById('btnDown');
+    const btnHalf    = document.getElementById('btnHalf');
+    const btnDouble  = document.getElementById('btnDouble');
+    const soundBtn   = document.getElementById('soundBtn');
+    const soundLabel = document.getElementById('soundLabel');
+
+    const SOUNDS     = ['Beep', 'Wood Block', 'Stick', 'Clave', 'Kick'];
+    const TAP_WINDOW = 4;
+    const BPM_MIN    = 20;
+    const BPM_MAX    = 440;
+    let soundIndex   = 0;
+    let bpm = 120, playing = false;
+    let nextTickTime = 0, schedulerId = null;
+    let audioCtx     = null;
+    let tapTimes     = [], tapTimeout;
+
+    function getCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+
+    function playSound(when) {
+      const ctx  = getCtx();
+      const name = SOUNDS[soundIndex];
+
+      if (name === 'Beep') {
+        const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = 880;
+        const env = ctx.createGain(); env.gain.setValueAtTime(0.6, when); env.gain.exponentialRampToValueAtTime(0.001, when + 0.08);
+        osc.connect(env); env.connect(ctx.destination);
+        osc.start(when); osc.stop(when + 0.08);
+      }
+
+      else if (name === 'Wood Block') {
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(840, when); osc.frequency.exponentialRampToValueAtTime(540, when + 0.04);
+        const env = ctx.createGain(); env.gain.setValueAtTime(0.7, when); env.gain.exponentialRampToValueAtTime(0.001, when + 0.06);
+        const bufSize = Math.floor(ctx.sampleRate * 0.06);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource(); noise.buffer = buf;
+        const nenv = ctx.createGain(); nenv.gain.setValueAtTime(0.08, when); nenv.gain.exponentialRampToValueAtTime(0.001, when + 0.03);
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 2;
+        noise.connect(bp); bp.connect(nenv); nenv.connect(ctx.destination);
+        osc.connect(env); env.connect(ctx.destination);
+        osc.start(when); osc.stop(when + 0.06);
+        noise.start(when); noise.stop(when + 0.06);
+      }
+
+      else if (name === 'Stick') {
+        const bufSize = Math.floor(ctx.sampleRate * 0.08);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource(); noise.buffer = buf;
+        const env = ctx.createGain(); env.gain.setValueAtTime(0.35, when); env.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+        const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.8;
+        noise.connect(hp); hp.connect(bp); bp.connect(env); env.connect(ctx.destination);
+        noise.start(when); noise.stop(when + 0.08);
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(460, when); osc.frequency.exponentialRampToValueAtTime(180, when + 0.025);
+        const oenv = ctx.createGain(); oenv.gain.setValueAtTime(0.55, when); oenv.gain.exponentialRampToValueAtTime(0.001, when + 0.03);
+        osc.connect(oenv); oenv.connect(ctx.destination);
+        osc.start(when); osc.stop(when + 0.03);
+      }
+
+      else if (name === 'Clave') {
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(2500, when); osc.frequency.exponentialRampToValueAtTime(1800, when + 0.015);
+        const env = ctx.createGain(); env.gain.setValueAtTime(0.8, when); env.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
+        const osc2 = ctx.createOscillator(); osc2.type = 'sine'; osc2.frequency.value = 1200;
+        const env2 = ctx.createGain(); env2.gain.setValueAtTime(0.3, when); env2.gain.exponentialRampToValueAtTime(0.001, when + 0.02);
+        osc.connect(env); env.connect(ctx.destination);
+        osc2.connect(env2); env2.connect(ctx.destination);
+        osc.start(when); osc.stop(when + 0.04);
+        osc2.start(when); osc2.stop(when + 0.02);
+      }
+
+      else if (name === 'Kick') {
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(150, when); osc.frequency.exponentialRampToValueAtTime(40, when + 0.08);
+        const env = ctx.createGain(); env.gain.setValueAtTime(1.0, when); env.gain.exponentialRampToValueAtTime(0.001, when + 0.12);
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 120; lp.Q.value = 0.5;
+        const bufSize = Math.floor(ctx.sampleRate * 0.02);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource(); noise.buffer = buf;
+        const nenv = ctx.createGain(); nenv.gain.setValueAtTime(0.25, when); nenv.gain.exponentialRampToValueAtTime(0.001, when + 0.012);
+        const nlp = ctx.createBiquadFilter(); nlp.type = 'lowpass'; nlp.frequency.value = 200;
+        noise.connect(nlp); nlp.connect(nenv); nenv.connect(ctx.destination);
+        osc.connect(env); env.connect(lp); lp.connect(ctx.destination);
+        osc.start(when); osc.stop(when + 0.12);
+        noise.start(when); noise.stop(when + 0.02);
+      }
+    }
+
+    const LOOKAHEAD = 0.1, SCHEDULE_INTERVAL = 25;
+
+    function scheduler() {
+      const ctx = getCtx();
+      while (nextTickTime < ctx.currentTime + LOOKAHEAD) {
+        playSound(nextTickTime);
+        nextTickTime += 60 / bpm;
+      }
+    }
+
+    function startTick() {
+      const ctx = getCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+      nextTickTime = ctx.currentTime + 0.05;
+      schedulerId = setInterval(scheduler, SCHEDULE_INTERVAL);
+    }
+
+    function stopTick() {
+      clearInterval(schedulerId);
+      schedulerId = null;
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function setBpm(v) {
+      bpm = clamp(Math.round(v), BPM_MIN, BPM_MAX);
+      input.value = bpm;
+    }
+
+    playBtn.addEventListener('click', () => {
+      playing = !playing;
+      if (playing) {
+        startTick();
+        playIcon.innerHTML = '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>';
+        playLabel.textContent = 'STOP';
+      } else {
+        stopTick();
+        playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+        playLabel.textContent = 'START';
+      }
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundIndex = (soundIndex + 1) % SOUNDS.length;
+      soundLabel.textContent = SOUNDS[soundIndex];
+    });
+
+    btnUp.addEventListener('click', () => setBpm(bpm + 1));
+    btnDown.addEventListener('click', () => setBpm(bpm - 1));
+    btnHalf.addEventListener('click', () => setBpm(bpm / 2));
+    btnDouble.addEventListener('click', () => setBpm(bpm * 2));
+
+    let upHold, downHold;
+    btnUp.addEventListener('mousedown', () => { upHold = setInterval(() => setBpm(bpm + 1), 120); });
+    btnDown.addEventListener('mousedown', () => { downHold = setInterval(() => setBpm(bpm - 1), 120); });
+    btnUp.addEventListener('touchstart', e => { e.preventDefault(); upHold = setInterval(() => setBpm(bpm + 1), 120); });
+    btnDown.addEventListener('touchstart', e => { e.preventDefault(); downHold = setInterval(() => setBpm(bpm - 1), 120); });
+    ['mouseup', 'mouseleave', 'touchend'].forEach(e => {
+      btnUp.addEventListener(e, () => clearInterval(upHold));
+      btnDown.addEventListener(e, () => clearInterval(downHold));
+    });
+
+    input.addEventListener('change', () => setBpm(parseInt(input.value) || 120));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); setBpm(bpm + 1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setBpm(bpm - 1); }
+    });
+
+    tapBtn.addEventListener('click', () => {
+      const now = Date.now();
+      tapTimes.push(now);
+      if (tapTimes.length > TAP_WINDOW) tapTimes.shift();
+      clearTimeout(tapTimeout);
+      tapTimeout = setTimeout(() => { tapTimes = []; }, 2500);
+      if (tapTimes.length >= TAP_WINDOW) {
+        const gaps = [];
+        for (let i = 1; i < tapTimes.length; i++) gaps.push(tapTimes[i] - tapTimes[i - 1]);
+        setBpm(Math.round(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length)));
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && playing) {
+        getCtx().suspend();
+      } else if (!document.hidden && playing) {
+        const ctx = getCtx();
+        ctx.resume().then(() => { nextTickTime = ctx.currentTime + 0.05; });
+      }
+    });
+  </script>
+</body>
+</html>
